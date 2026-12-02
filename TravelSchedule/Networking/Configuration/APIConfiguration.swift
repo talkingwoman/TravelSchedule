@@ -1,6 +1,6 @@
 import Foundation
 
-struct APIConfiguration {
+struct APIConfiguration: Sendable {
     let apiKey: String
 
     init(apiKey: String) throws {

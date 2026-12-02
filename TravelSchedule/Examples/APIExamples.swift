@@ -3,101 +3,86 @@ import Foundation
 import OpenAPIRuntime
 
 enum APIExamples {
-    static func run() async {
-        let client: Client
-        let apiKey: String
-
-        do {
-            client = try APIClientFactory.makeClient()
-            apiKey = try APIConfiguration.load().apiKey
-        } catch {
-            print("Проверьте настройки API в Secrets.xcconfig: \(errorDescription(error))")
-            return
-        }
-
+    static func run(client: TravelAPIClient = .shared) async {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.timeZone = TimeZone(identifier: "Europe/Moscow")
         formatter.dateFormat = "yyyy-MM-dd"
         let date = formatter.string(from: Date())
-        var routeUID: String?
 
-        guard !Task.isCancelled else { return }
         do {
-            let service = NearestStationsService(client: client, apiKey: apiKey)
-            let response = try await service.getNearestStations(lat: 59.864177, lng: 30.319163, distance: 10)
+            let response = try await client.getNearestStations(lat: 59.864177, lng: 30.319163, distance: 10)
             print("Ближайшие станции: \(response.stations?.count ?? 0)")
+        } catch is CancellationError {
+            return
+        } catch let error as ConfigurationError {
+            print("Проверьте настройки API в Secrets.xcconfig: \(errorDescription(error))")
+            return
         } catch {
             print("Не удалось получить ближайшие станции: \(errorDescription(error))")
         }
 
-        guard !Task.isCancelled else { return }
-        do {
-            let service = ScheduleBetweenStationsService(client: client, apiKey: apiKey)
-            let response = try await service.getSchedule(from: "c146", to: "c213", date: date, transfers: true)
-            print("Маршруты между городами: \(response.segments?.count ?? 0)")
-        } catch {
-            print("Не удалось получить маршруты между городами: \(errorDescription(error))")
+        async let routes: Void = report("получить маршруты между городами") {
+            let response = try await client.getSchedule(from: "c146", to: "c213", date: date, transfers: true)
+            let count = (response.segments?.count ?? 0) + (response.interval_segments?.count ?? 0)
+            return "Маршруты между городами: \(count)"
         }
+        async let schedule: Void = inspectSchedule(client: client, date: date)
+        _ = await (routes, schedule)
 
-        guard !Task.isCancelled else { return }
+        async let settlement: Void = report("получить ближайший город") {
+            let response = try await client.getNearestSettlement(lat: 59.864177, lng: 30.319163)
+            return "Ближайший город: \(response.title ?? "не найден")"
+        }
+        async let carrier: Void = report("получить информацию о перевозчике") {
+            let response = try await client.getCarrier(code: "112")
+            return "Перевозчик: \(response.carrier?.title ?? response.carriers?.first?.title ?? "не найден")"
+        }
+        _ = await (settlement, carrier)
+
+        async let stations: Void = report("получить список станций") {
+            let response = try await client.getStations()
+            return "Страны в списке станций: \(response.countries?.count ?? 0)"
+        }
+        async let copyright: Void = report("получить копирайт") {
+            let response = try await client.getCopyright()
+            return "Копирайт: \(response.copyright.text ?? "не указан")"
+        }
+        _ = await (stations, copyright)
+    }
+
+    private static func inspectSchedule(client: TravelAPIClient, date: String) async {
+        let schedule: StationSchedule
         do {
-            let service = StationScheduleService(client: client, apiKey: apiKey)
-            let response = try await service.getSchedule(station: "s9600213", date: date)
-            routeUID = response.schedule?.compactMap { $0.thread?.uid }.first { !$0.isEmpty }
-            print("Рейсы на станции: \(response.schedule?.count ?? 0)")
+            schedule = try await client.getSchedule(station: "s9600213", date: date)
+            print("Рейсы на станции: \(schedule.schedule?.count ?? 0)")
+        } catch is CancellationError {
+            return
         } catch {
             print("Не удалось получить расписание станции: \(errorDescription(error))")
+            return
         }
 
-        guard !Task.isCancelled else { return }
-        if let routeUID {
-            do {
-                let service = RouteStationsService(client: client, apiKey: apiKey)
-                let response = try await service.getRoute(uid: routeUID, date: date)
-                print("Остановки рейса: \(response.stops?.count ?? 0)")
-            } catch {
-                print("Не удалось получить остановки рейса: \(errorDescription(error))")
-            }
-        } else {
+        guard let uid = schedule.schedule?.compactMap({ $0.thread?.uid }).first(where: { !$0.isEmpty }) else {
             print("В расписании нет рейса для проверки остановок")
+            return
         }
-
-        guard !Task.isCancelled else { return }
-        do {
-            let service = NearestSettlementService(client: client, apiKey: apiKey)
-            let response = try await service.getNearestSettlement(lat: 59.864177, lng: 30.319163)
-            print("Ближайший город: \(response.title ?? "не найден")")
-        } catch {
-            print("Не удалось получить ближайший город: \(errorDescription(error))")
+        await report("получить остановки рейса") {
+            let response = try await client.getRoute(uid: uid, date: date)
+            return "Остановки рейса: \(response.stops?.count ?? 0)"
         }
+    }
 
-        guard !Task.isCancelled else { return }
+    private static func report(
+        _ action: String,
+        operation: @Sendable () async throws -> String
+    ) async {
         do {
-            let service = CarrierService(client: client, apiKey: apiKey)
-            let response = try await service.getCarrier(code: "112")
-            print("Перевозчик: \(response.carrier?.title ?? response.carriers?.first?.title ?? "не найден")")
+            let message = try await operation()
+            if !Task.isCancelled { print(message) }
         } catch {
-            print("Не удалось получить информацию о перевозчике: \(errorDescription(error))")
-        }
-
-        guard !Task.isCancelled else { return }
-        do {
-            let service = StationsListService(client: client, apiKey: apiKey)
-            let response = try await service.getStations()
-            print("Страны в списке станций: \(response.countries?.count ?? 0)")
-        } catch {
-            print("Не удалось получить список станций: \(errorDescription(error))")
-        }
-
-        guard !Task.isCancelled else { return }
-        do {
-            let service = CopyrightService(client: client, apiKey: apiKey)
-            let response = try await service.getCopyright()
-            print("Копирайт: \(response.copyright.text ?? "не указан")")
-        } catch {
-            print("Не удалось получить копирайт: \(errorDescription(error))")
+            if !Task.isCancelled { print("Не удалось \(action): \(errorDescription(error))") }
         }
     }
 
@@ -109,6 +94,8 @@ enum APIExamples {
         switch error {
         case let APIError.httpStatus(code):
             return "HTTP-ошибка, код \(code)"
+        case APIError.inconsistentPagination:
+            return "не удалось загрузить все страницы расписания"
         case let urlError as URLError:
             return "URLError, код \(urlError.code.rawValue)"
         case is DecodingError:

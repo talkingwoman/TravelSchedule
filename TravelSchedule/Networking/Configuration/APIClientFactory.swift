@@ -1,17 +1,38 @@
 import OpenAPIURLSession
 
-enum APIClientFactory {
-    static func makeClient() throws -> Client {
-        Client(serverURL: try Servers.Server1.url(), transport: URLSessionTransport())
+actor TravelAPIClient {
+    static let shared = TravelAPIClient()
+
+    private typealias Connection = (client: any APIProtocol, configuration: APIConfiguration)
+    private var connection: Connection?
+
+    init() {}
+
+    init(client: any APIProtocol, configuration: APIConfiguration) {
+        connection = (client, configuration)
     }
 
-    static func makeStationsService() throws -> StationsListService {
-        let configuration = try APIConfiguration.load()
-        return StationsListService(client: try makeClient(), apiKey: configuration.apiKey)
+    func request<Value: Sendable>(
+        _ operation: @Sendable (any APIProtocol, String) async throws -> Value
+    ) async throws -> Value {
+        try Task.checkCancellation()
+        let connection = try resolvedConnection()
+        do {
+            let result = try await operation(connection.client, connection.configuration.apiKey)
+            try Task.checkCancellation()
+            return result
+        } catch {
+            try Task.checkCancellation()
+            throw error
+        }
     }
 
-    static func makeRoutesService() throws -> ScheduleBetweenStationsService {
+    private func resolvedConnection() throws -> Connection {
+        if let connection { return connection }
         let configuration = try APIConfiguration.load()
-        return ScheduleBetweenStationsService(client: try makeClient(), apiKey: configuration.apiKey)
+        let client = Client(serverURL: try Servers.Server1.url(), transport: URLSessionTransport())
+        let result = (client: client, configuration: configuration)
+        connection = result
+        return result
     }
 }

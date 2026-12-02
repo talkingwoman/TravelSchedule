@@ -18,36 +18,56 @@ enum TravelStyle {
     })
 }
 
-struct ContentView: View {
-    @State private var model: TravelScheduleModel
-    @State private var selectedStory: StoryCollection?
-    @State private var viewedStories = Set<Int>()
-    @AppStorage("isDarkTheme") private var isDarkTheme = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+private struct RouteQuery: Hashable {
+    let origin: TravelPlace
+    let destination: TravelPlace
+}
 
-    init(model: TravelScheduleModel? = nil) {
-        _model = State(initialValue: model ?? TravelScheduleModel())
+@MainActor
+private final class AppViewModel: ObservableObject {
+    @Published var selectedTab = TravelTab.search
+    @Published var presentation: AppPresentation?
+    @Published var failure: TravelFailure?
+    @Published var routeQuery: RouteQuery?
+
+    let search = SearchViewModel()
+    let client = TravelAPIClient.shared
+    lazy var cities = CityPickerViewModel(service: client) { [weak self] in self?.failure = $0 }
+
+    func openPicker(_ endpoint: Endpoint) {
+        cities.resetQuery()
+        presentation = .cityPicker(endpoint)
     }
+
+    func showRoutes() {
+        guard let origin = search.origin, let destination = search.destination else { return }
+        routeQuery = RouteQuery(origin: origin, destination: destination)
+    }
+}
+
+struct ContentView: View {
+    @StateObject private var model = AppViewModel()
+    @StateObject private var settings = SettingsViewModel()
+    @State private var selectedStory: StoryCollection?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
             TabView(selection: $model.selectedTab) {
                 NavigationStack {
-                    MainSearchView(model: model, viewedStories: viewedStories) { collection in
-                        viewedStories.insert(collection.id)
-                        selectedStory = collection
-                    }
+                    MainSearchView(model: model.search, onPick: model.openPicker, onSearch: model.showRoutes,
+                                   onSelectStory: { selectedStory = $0 })
                         .safeAreaInset(edge: .bottom, spacing: 0) {
                             TravelTabBar(selection: $model.selectedTab)
                         }
-                        .navigationDestination(isPresented: $model.showRoutes) {
-                            RouteListView(model: model)
+                        .navigationDestination(item: $model.routeQuery) { query in
+                            RouteListView(query: query, service: model.client) { model.failure = $0 }
                         }
                 }
                 .tag(TravelTab.search)
 
                 NavigationStack {
-                    SettingsView(isDarkTheme: $isDarkTheme) { model.failure = $0 }
+                    SettingsView(model: settings) { model.failure = $0 }
                         .safeAreaInset(edge: .bottom, spacing: 0) {
                             TravelTabBar(selection: $model.selectedTab)
                         }
@@ -59,8 +79,8 @@ struct ContentView: View {
             .accessibilityHidden(model.presentation != nil || selectedStory != nil)
 
             if case .cityPicker(let endpoint) = model.presentation {
-                CityPickerView(model: model, endpoint: endpoint) { place in
-                    model.select(place, for: endpoint)
+                CityPickerView(model: model.cities) { place in
+                    model.search.select(place, for: endpoint)
                     model.presentation = nil
                 } onClose: {
                     model.presentation = nil
@@ -90,7 +110,7 @@ struct ContentView: View {
         .tint(TravelStyle.blue)
         .animation(.spring(response: 0.42, dampingFraction: 0.9), value: model.presentation?.id)
         .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.9), value: selectedStory?.id)
-        .preferredColorScheme(selectedStory != nil || isDarkTheme ? .dark : .light)
+        .preferredColorScheme(selectedStory != nil || settings.isDarkTheme ? .dark : .light)
         .allowsHitTesting(model.failure == nil)
         .accessibilityHidden(model.failure != nil)
         .overlay {
@@ -142,14 +162,18 @@ private struct TravelTabBar: View {
 }
 
 private struct MainSearchView: View {
-    @Bindable var model: TravelScheduleModel
-    let viewedStories: Set<Int>
+    @ObservedObject var model: SearchViewModel
+    let onPick: (Endpoint) -> Void
+    let onSearch: () -> Void
     let onSelectStory: (StoryCollection) -> Void
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                StoriesRow(viewedIDs: viewedStories, onSelect: onSelectStory)
+                StoriesRow(viewedIDs: model.viewedStories) { collection in
+                    model.markStoryViewed(collection.id)
+                    onSelectStory(collection)
+                }
                 VStack(spacing: 16) {
                     HStack(spacing: 16) {
                         VStack(spacing: 0) {
@@ -171,7 +195,7 @@ private struct MainSearchView: View {
                     .background(TravelStyle.blue, in: RoundedRectangle(cornerRadius: 20))
 
                     if model.origin != nil && model.destination != nil {
-                        Button(action: model.prepareSearch) {
+                        Button(action: onSearch) {
                             PrimaryActionLabel(title: "Найти").frame(width: 150)
                         }
                     }
@@ -187,7 +211,7 @@ private struct MainSearchView: View {
 
     private func placeButton(for endpoint: Endpoint, place: TravelPlace?) -> some View {
         Button {
-            model.presentation = .cityPicker(endpoint)
+            onPick(endpoint)
         } label: {
             Text(place?.title ?? endpoint.title)
                 .font(.system(size: 17))
@@ -204,7 +228,16 @@ private struct MainSearchView: View {
 }
 
 private struct RouteListView: View {
-    @Bindable var model: TravelScheduleModel
+    @StateObject private var model: RouteListViewModel
+    let onFailure: @MainActor (TravelFailure) -> Void
+
+    init(query: RouteQuery, service: any ScheduleBetweenStationsServiceProtocol,
+         onFailure: @escaping @MainActor (TravelFailure) -> Void) {
+        self.onFailure = onFailure
+        _model = StateObject(wrappedValue: RouteListViewModel(
+            origin: query.origin, destination: query.destination, service: service, onFailure: onFailure
+        ))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -223,7 +256,7 @@ private struct RouteListView: View {
                     LazyVStack(spacing: 8) {
                         ForEach(model.filteredRoutes) { route in
                             NavigationLink {
-                                CarrierInfoView(route: route)
+                                CarrierInfoView(route: route, onFailure: onFailure)
                             } label: {
                                 RouteRow(route: route)
                             }
@@ -237,7 +270,7 @@ private struct RouteListView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !model.isLoading {
                 NavigationLink {
-                    TimeFilterView(model: model)
+                    TimeFilterView(filters: model.filters, onApply: model.apply)
                 } label: {
                     PrimaryActionLabel(title: "Уточнить время", hasIndicator: model.hasActiveFilters)
                 }
@@ -278,12 +311,18 @@ private struct RouteRow: View {
                     .frame(maxHeight: .infinity, alignment: .top)
             }
             .frame(height: 38)
-            HStack(spacing: 5) {
-                Text(route.departure).font(.system(size: 17))
-                Rectangle().fill(TravelStyle.gray).frame(height: 1)
-                Text(route.durationText).font(.system(size: 12)).fixedSize()
-                Rectangle().fill(TravelStyle.gray).frame(height: 1)
-                Text(route.arrival).font(.system(size: 17))
+            if let window = route.departureWindow {
+                Text(window.summary)
+                    .font(.system(size: 14))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: 5) {
+                    Text(route.departure).font(.system(size: 17))
+                    Rectangle().fill(TravelStyle.gray).frame(height: 1)
+                    Text(route.durationText).font(.system(size: 12)).fixedSize()
+                    Rectangle().fill(TravelStyle.gray).frame(height: 1)
+                    Text(route.arrival).font(.system(size: 17))
+                }
             }
         }
         .padding(14)
@@ -295,32 +334,42 @@ private struct RouteRow: View {
     @ViewBuilder
     private var carrierLogo: some View {
         Group {
-            if let logoName = route.carrierLogoName {
-                Image(logoName).resizable().scaledToFit()
+            if let url = route.carrierLogoURL {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFit()
+                    } else {
+                        fallbackLogo
+                    }
+                }
             } else {
-                Image(systemName: "tram.fill")
-                    .font(.system(size: 22))
-                    .foregroundStyle(TravelStyle.blue)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(.white)
+                fallbackLogo
             }
         }
         .frame(width: 38, height: 38)
+        .background(.white)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var fallbackLogo: some View {
+        if let name = route.carrierLogoName {
+            Image(name).resizable().scaledToFit()
+        } else {
+            Image(systemName: "tram.fill").font(.system(size: 22)).foregroundStyle(TravelStyle.blue)
+        }
     }
 }
 
 private struct TimeFilterView: View {
-    let model: TravelScheduleModel
+    @StateObject private var model: TimeFilterViewModel
+    let onApply: (RouteFilters) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var periods: Set<DeparturePeriod>
-    @State private var transfers: Bool?
 
-    init(model: TravelScheduleModel) {
-        self.model = model
-        _periods = State(initialValue: model.selectedPeriods)
-        _transfers = State(initialValue: model.transferChoice)
+    init(filters: RouteFilters, onApply: @escaping (RouteFilters) -> Void) {
+        _model = StateObject(wrappedValue: TimeFilterViewModel(filters: filters))
+        self.onApply = onApply
     }
 
     var body: some View {
@@ -332,27 +381,26 @@ private struct TimeFilterView: View {
                     VStack(spacing: 0) {
                         ForEach(DeparturePeriod.allCases) { period in
                             Button {
-                                if periods.contains(period) { periods.remove(period) }
-                                else { periods.insert(period) }
+                                model.toggle(period)
                             } label: {
                                 optionRow(
                                     title: "\(period.rawValue) \(period.interval)",
-                                    symbol: periods.contains(period) ? "checkmark.square.fill" : "square"
+                                    symbol: model.filters.periods.contains(period) ? "checkmark.square.fill" : "square"
                                 )
                             }
-                            .accessibilityAddTraits(periods.contains(period) ? .isSelected : [])
+                            .accessibilityAddTraits(model.filters.periods.contains(period) ? .isSelected : [])
                         }
                     }
                     Text("Показывать варианты с пересадками").font(.system(size: 24, weight: .bold))
                     VStack(spacing: 0) {
                         ForEach([true, false], id: \.self) { value in
-                            Button { transfers = value } label: {
+                            Button { model.selectTransfers(value) } label: {
                                 optionRow(
                                     title: value ? "Да" : "Нет",
-                                    symbol: transfers == value ? "smallcircle.filled.circle" : "circle"
+                                    symbol: model.filters.transfers == value ? "smallcircle.filled.circle" : "circle"
                                 )
                             }
-                            .accessibilityAddTraits(transfers == value ? .isSelected : [])
+                            .accessibilityAddTraits(model.filters.transfers == value ? .isSelected : [])
                         }
                     }
                 }
@@ -361,10 +409,9 @@ private struct TimeFilterView: View {
         }
         .buttonStyle(.plain)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !periods.isEmpty || transfers != nil || model.hasActiveFilters {
+            if model.canApply {
                 Button {
-                    model.selectedPeriods = periods
-                    model.transferChoice = transfers
+                    onApply(model.filters)
                     dismiss()
                 } label: {
                     PrimaryActionLabel(title: "Применить")

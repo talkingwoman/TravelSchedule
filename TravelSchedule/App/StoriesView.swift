@@ -2,8 +2,8 @@ import SwiftUI
 
 struct StoryItem: Identifiable {
     let id: Int
-    let title = "Text Text Text Text Text Text Text Text Text Text"
-    let description = "Text Text Text Text Text Text Text Text Text Text Text Text Text Text Text Text Text Text Text Text"
+    let title: String
+    let description: String
 
     var imageName: String { String(format: "Story%02d", id) }
 }
@@ -13,10 +13,60 @@ struct StoryCollection: Identifiable {
     let slides: [StoryItem]
 
     static let all: [StoryCollection] = [
-        [1, 2, 6], [3, 4, 5], [11, 12], [7, 8],
-        [9, 10], [13, 14], [15, 16], [17, 18]
-    ].enumerated().map { index, images in
-        StoryCollection(id: index, slides: images.map { StoryItem(id: $0) })
+        [
+            StoryItem(id: 1, title: "В кабине машиниста",
+                      description: "Рядом с рычагами у окна виден круглый циферблат прибора."),
+            StoryItem(id: 2, title: "Перед отправлением",
+                      description: "Путеец идёт вдоль состава. Под фонарём блестит мокрый настил."),
+            StoryItem(id: 6, title: "Пора в путь",
+                      description: "Железнодорожник поднимает руку. Над трубой паровоза клубится дым.")
+        ],
+        [
+            StoryItem(id: 3, title: "Обход вагона",
+                      description: "Проводница идёт вдоль окон. На форменную фуражку падает свет."),
+            StoryItem(id: 4, title: "Минута у окна",
+                      description: "Проводница ненадолго задержалась у окна. Куда ведёт её рейс?"),
+            StoryItem(id: 5, title: "Соседи по вагону",
+                      description: "В проходе тесно от пальто и шляп. В первом ряду уже все в сборе.")
+        ],
+        [
+            StoryItem(id: 11, title: "Станция в зелени",
+                      description: "Вагон почти сливается с листвой. Пассажиры ждут в тени деревьев."),
+            StoryItem(id: 12, title: "Шумный перрон",
+                      description: "Вдоль состава тянется вереница пассажиров с дорожными сумками.")
+        ],
+        [
+            StoryItem(id: 7, title: "Свободное место",
+                      description: "На длинных скамьях ни сумок, ни пальто. Можно сесть у самого окна."),
+            StoryItem(id: 8, title: "Вечерний вагон",
+                      description: "Лампы освещают пустой проход. В самом конце видна красная дверь.")
+        ],
+        [
+            StoryItem(id: 9, title: "Рельсы среди гор",
+                      description: "Поезд огибает снежный склон. Над вершинами догорает закат."),
+            StoryItem(id: 10, title: "Зимний рейс",
+                      description: "У чёрного паровоза красные колёса. Белый пар теряется в облаках.")
+        ],
+        [
+            StoryItem(id: 13, title: "С дачи домой",
+                      description: "На коленях у пассажирки корзина со свежими огурцами и помидорами."),
+            StoryItem(id: 14, title: "Тыква в пути",
+                      description: "Тыква заняла целую платформу. Сверху уместились ещё и помидоры.")
+        ],
+        [
+            StoryItem(id: 15, title: "Гармонь в вагоне",
+                      description: "Музыкант в полосатой шапке растягивает меха. Соседи слушают."),
+            StoryItem(id: 16, title: "Играют вдвоём",
+                      description: "У каждого музыканта своя гармонь. На двоих хватает одной скамьи.")
+        ],
+        [
+            StoryItem(id: 17, title: "Дорожное чтение",
+                      description: "Мужчина развернул газету. У его соседки на коленях лежит книга."),
+            StoryItem(id: 18, title: "Ещё одна глава",
+                      description: "Пассажирка склонилась над книгой. За стеклом мелькают огни.")
+        ]
+    ].enumerated().map { index, slides in
+        StoryCollection(id: index, slides: slides)
     }
 }
 
@@ -72,8 +122,10 @@ struct StoryViewerView: View {
     let isPaused: Bool
     let onClose: () -> Void
 
-    @StateObject private var model: StoriesModel
+    @StateObject private var model: StoriesViewModel
     @State private var dragOffset: CGFloat = 0
+    @GestureState private var isDragging = false
+    @State private var isClosing = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -81,7 +133,7 @@ struct StoryViewerView: View {
         self.collection = collection
         self.isPaused = isPaused
         self.onClose = onClose
-        _model = StateObject(wrappedValue: StoriesModel(count: collection.slides.count))
+        _model = StateObject(wrappedValue: StoriesViewModel(count: collection.slides.count))
     }
 
     var body: some View {
@@ -144,13 +196,10 @@ struct StoryViewerView: View {
         .padding(.top, 7)
         .padding(.bottom, 17)
         .background(TravelStyle.black.ignoresSafeArea())
-        .onAppear {
-            if model.isFinished { close() } else { updateTimer() }
+        .task(id: canPlay) {
+            if canPlay { await model.play() }
         }
-        .onDisappear { model.pause() }
-        .onChange(of: scenePhase) { _, _ in updateTimer() }
-        .onChange(of: isPaused) { _, _ in updateTimer() }
-        .onChange(of: model.isFinished) { _, finished in
+        .onChange(of: model.isFinished, initial: true) { _, finished in
             if finished { close() }
         }
         .accessibilityAction(.escape, close)
@@ -167,8 +216,8 @@ struct StoryViewerView: View {
 
     private var swipe: some Gesture {
         DragGesture(minimumDistance: 20)
+            .updating($isDragging) { _, dragging, _ in dragging = true }
             .onChanged { value in
-                model.pause()
                 if value.translation.height > abs(value.translation.width) {
                     dragOffset = max(0, value.translation.height)
                 }
@@ -184,16 +233,16 @@ struct StoryViewerView: View {
                     if movement.width > 40 { model.previous() }
                 }
                 withAnimation(reduceMotion ? nil : .spring(response: 0.3)) { dragOffset = 0 }
-                updateTimer()
             }
     }
 
-    private func updateTimer() {
-        if scenePhase == .active && !isPaused { model.start() } else { model.pause() }
+    private var canPlay: Bool {
+        scenePhase == .active && !isPaused && !isDragging && !isClosing
     }
 
     private func close() {
-        model.pause()
+        guard !isClosing else { return }
+        isClosing = true
         onClose()
     }
 }
