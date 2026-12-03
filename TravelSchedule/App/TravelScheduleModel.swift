@@ -23,15 +23,6 @@ enum AppPresentation: Identifiable, Sendable {
     }
 }
 
-enum TravelFailure: String, Identifiable, Sendable {
-    case server
-    case offline
-
-    var id: String { rawValue }
-    var title: String { self == .server ? "Ошибка сервера" : "Нет интернета" }
-    var imageName: String { self == .server ? "ServerError" : "NoInternet" }
-}
-
 struct TravelPlace: Identifiable, Hashable, Sendable {
     let city: String
     let station: String

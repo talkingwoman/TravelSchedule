@@ -7,6 +7,18 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C21E00000000000000000022 /* CarrierContactRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21E00000000000000000002 /* CarrierContactRowView.swift */; };
+		C21E00000000000000000023 /* CarrierInfoViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21E00000000000000000003 /* CarrierInfoViewModel.swift */; };
+		C21E00000000000000000024 /* CarrierContact.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21E00000000000000000004 /* CarrierContact.swift */; };
+		C21E00000000000000000025 /* CarrierInfoState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21E00000000000000000005 /* CarrierInfoState.swift */; };
+		C21E00000000000000000026 /* CarrierLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21E00000000000000000006 /* CarrierLink.swift */; };
+		C21E00000000000000000027 /* CarrierContactParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21E00000000000000000007 /* CarrierContactParser.swift */; };
+		C21E00000000000000000029 /* TravelCityMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21E00000000000000000009 /* TravelCityMapper.swift */; };
+		C21E0000000000000000002A /* TravelRouteMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21E0000000000000000000A /* TravelRouteMapper.swift */; };
+		C21E0000000000000000002B /* TravelDateFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21E0000000000000000000B /* TravelDateFormatter.swift */; };
+		C21E0000000000000000002C /* TravelFailure.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21E0000000000000000000C /* TravelFailure.swift */; };
+		C21E0000000000000000002D /* TravelFailure+Mapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21E0000000000000000000D /* TravelFailure+Mapping.swift */; };
+		C21E00000000000000000052 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = C21E00000000000000000051 /* Localizable.strings */; };
 		212100000000000000000001 = {isa = PBXBuildFile; fileRef = 212100000000000000000011; };
 		212100000000000000000002 = {isa = PBXBuildFile; fileRef = 212100000000000000000012; };
 		201100000000000000000001 /* StoriesModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 201100000000000000000011 /* StoriesModel.swift */; };
@@ -45,11 +57,23 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		C21E00000000000000000002 /* CarrierContactRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CarrierContactRowView.swift"; sourceTree = "<group>"; };
+		C21E00000000000000000003 /* CarrierInfoViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CarrierInfoViewModel.swift"; sourceTree = "<group>"; };
+		C21E00000000000000000004 /* CarrierContact.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CarrierContact.swift"; sourceTree = "<group>"; };
+		C21E00000000000000000005 /* CarrierInfoState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CarrierInfoState.swift"; sourceTree = "<group>"; };
+		C21E00000000000000000006 /* CarrierLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CarrierLink.swift"; sourceTree = "<group>"; };
+		C21E00000000000000000007 /* CarrierContactParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CarrierContactParser.swift"; sourceTree = "<group>"; };
+		C21E00000000000000000009 /* TravelCityMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TravelCityMapper.swift"; sourceTree = "<group>"; };
+		C21E0000000000000000000A /* TravelRouteMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TravelRouteMapper.swift"; sourceTree = "<group>"; };
+		C21E0000000000000000000B /* TravelDateFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TravelDateFormatter.swift"; sourceTree = "<group>"; };
+		C21E0000000000000000000C /* TravelFailure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TravelFailure.swift"; sourceTree = "<group>"; };
+		C21E0000000000000000000D /* TravelFailure+Mapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TravelFailure+Mapping.swift"; sourceTree = "<group>"; };
+		C21E00000000000000000050 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = TravelSchedule/Resources/ru.lproj/Localizable.strings; sourceTree = SOURCE_ROOT; };
 		212100000000000000000011 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelSchedule/App/SearchViewModels.swift; sourceTree = SOURCE_ROOT; };
-		212100000000000000000012 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelSchedule/App/TravelResponseMapper.swift; sourceTree = SOURCE_ROOT; };
+		212100000000000000000012 /* TravelResponseMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TravelResponseMapper.swift"; sourceTree = "<group>"; };
 		201100000000000000000011 /* StoriesModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelSchedule/App/StoriesModel.swift; sourceTree = SOURCE_ROOT; };
 		201100000000000000000012 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelSchedule/App/SettingsView.swift; sourceTree = SOURCE_ROOT; };
-		201100000000000000000013 /* CarrierInfoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelSchedule/App/CarrierInfoView.swift; sourceTree = SOURCE_ROOT; };
+		201100000000000000000013 /* CarrierInfoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CarrierInfoView.swift"; sourceTree = "<group>"; };
 		201100000000000000000014 /* UserAgreementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelSchedule/App/UserAgreementView.swift; sourceTree = SOURCE_ROOT; };
 		029A0DC31B57866DC4058D6C /* NearestStationsService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NearestStationsService.swift; path = TravelSchedule/Networking/Services/NearestStationsService.swift; sourceTree = SOURCE_ROOT; };
 		0A44D9B6F4950B26F8FD1DE5 /* TravelScheduleApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TravelScheduleApp.swift; path = TravelSchedule/App/TravelScheduleApp.swift; sourceTree = SOURCE_ROOT; };
@@ -93,6 +117,91 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		C21E00000000000000000040 /* CarrierInfo */ = {
+			isa = PBXGroup;
+			children = (
+				C21E00000000000000000041 /* Views */,
+				C21E00000000000000000042 /* ViewModels */,
+				C21E00000000000000000043 /* Models */,
+				C21E00000000000000000044 /* Helpers */,
+			);
+			name = CarrierInfo;
+			path = TravelSchedule/App/CarrierInfo;
+			sourceTree = SOURCE_ROOT;
+		};
+		C21E00000000000000000041 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				201100000000000000000013 /* CarrierInfoView.swift */,
+				C21E00000000000000000002 /* CarrierContactRowView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		C21E00000000000000000042 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				C21E00000000000000000003 /* CarrierInfoViewModel.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		C21E00000000000000000043 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				C21E00000000000000000004 /* CarrierContact.swift */,
+				C21E00000000000000000005 /* CarrierInfoState.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		C21E00000000000000000044 /* Helpers */ = {
+			isa = PBXGroup;
+			children = (
+				C21E00000000000000000006 /* CarrierLink.swift */,
+				C21E00000000000000000007 /* CarrierContactParser.swift */,
+			);
+			path = Helpers;
+			sourceTree = "<group>";
+		};
+		C21E00000000000000000045 /* Networking */ = {
+			isa = PBXGroup;
+			children = (
+				C21E00000000000000000046 /* Mappers */,
+				C21E00000000000000000047 /* Formatters */,
+				C21E00000000000000000048 /* Errors */,
+			);
+			name = Networking;
+			path = TravelSchedule/Networking;
+			sourceTree = SOURCE_ROOT;
+		};
+		C21E00000000000000000046 /* Mappers */ = {
+			isa = PBXGroup;
+			children = (
+				212100000000000000000012 /* TravelResponseMapper.swift */,
+				C21E00000000000000000009 /* TravelCityMapper.swift */,
+				C21E0000000000000000000A /* TravelRouteMapper.swift */,
+			);
+			path = Mappers;
+			sourceTree = "<group>";
+		};
+		C21E00000000000000000047 /* Formatters */ = {
+			isa = PBXGroup;
+			children = (
+				C21E0000000000000000000B /* TravelDateFormatter.swift */,
+			);
+			path = Formatters;
+			sourceTree = "<group>";
+		};
+		C21E00000000000000000048 /* Errors */ = {
+			isa = PBXGroup;
+			children = (
+				C21E0000000000000000000C /* TravelFailure.swift */,
+				C21E0000000000000000000D /* TravelFailure+Mapping.swift */,
+			);
+			path = Errors;
+			sourceTree = "<group>";
+		};
 		0AA652E93A4DEEE9A4711B96 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
@@ -108,9 +217,10 @@
 				55E7A3A2660E49B3B1B7F876 /* StoriesView.swift */,
 				201100000000000000000011 /* StoriesModel.swift */,
 				212100000000000000000011,
-				212100000000000000000012,
+				C21E00000000000000000045 /* Networking */,
 				201100000000000000000012 /* SettingsView.swift */,
-				201100000000000000000013 /* CarrierInfoView.swift */,
+				C21E00000000000000000040 /* CarrierInfo */,
+				C21E00000000000000000051 /* Localizable.strings */,
 				201100000000000000000014 /* UserAgreementView.swift */,
 				0A44D9B6F4950B26F8FD1DE5 /* TravelScheduleApp.swift */,
 				C6B0B7E61C5A4B0F8D450A87 /* LaunchScreen.storyboard */,
@@ -203,6 +313,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				ru,
 				Base,
 			);
 			mainGroup = AD3D2860D1FBAD3C670D2F6E;
@@ -232,6 +343,7 @@
 				9B84BF103A599AA7E3503780 /* openapi.yaml in Resources */,
 				A1A67A41B2F44B2DA7B90E51 /* Assets.xcassets in Resources */,
 				B3D203CE203E434D9D54AB01 /* LaunchScreen.storyboard in Resources */,
+				C21E00000000000000000052 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -247,6 +359,17 @@
 				201100000000000000000001 /* StoriesModel.swift in Sources */,
 				212100000000000000000001,
 				212100000000000000000002,
+				C21E00000000000000000022 /* CarrierContactRowView.swift in Sources */,
+				C21E00000000000000000023 /* CarrierInfoViewModel.swift in Sources */,
+				C21E00000000000000000024 /* CarrierContact.swift in Sources */,
+				C21E00000000000000000025 /* CarrierInfoState.swift in Sources */,
+				C21E00000000000000000026 /* CarrierLink.swift in Sources */,
+				C21E00000000000000000027 /* CarrierContactParser.swift in Sources */,
+				C21E00000000000000000029 /* TravelCityMapper.swift in Sources */,
+				C21E0000000000000000002A /* TravelRouteMapper.swift in Sources */,
+				C21E0000000000000000002B /* TravelDateFormatter.swift in Sources */,
+				C21E0000000000000000002C /* TravelFailure.swift in Sources */,
+				C21E0000000000000000002D /* TravelFailure+Mapping.swift in Sources */,
 				201100000000000000000002 /* SettingsView.swift in Sources */,
 				201100000000000000000003 /* CarrierInfoView.swift in Sources */,
 				201100000000000000000004 /* UserAgreementView.swift in Sources */,
@@ -270,6 +393,17 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		C21E00000000000000000051 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				C21E00000000000000000050 /* ru */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin PBXTargetDependency section */
 		5386B81D70AA3CD36A5F8757 /* PBXTargetDependency */ = {
