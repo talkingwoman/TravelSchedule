@@ -2,7 +2,7 @@ import Combine
 import Foundation
 
 @MainActor
-final class StoriesModel: ObservableObject {
+final class StoriesViewModel: ObservableObject {
     @Published private(set) var index = 0
     @Published private(set) var progress = 0.0
     @Published private(set) var isFinished = false
@@ -10,30 +10,22 @@ final class StoriesModel: ObservableObject {
     private let count: Int
     private let duration: TimeInterval = 10
     private var elapsed: TimeInterval = 0
-    private var lastTick: Date?
-    private var timer: AnyCancellable?
 
     init(count: Int) {
         self.count = max(0, count)
         isFinished = count <= 0
     }
 
-    func start() {
-        guard timer == nil, !isFinished else { return }
-        lastTick = Date()
-        timer = Timer.publish(every: 0.05, on: .main, in: .common)
-            .autoconnect()
-            .sink { [weak self] date in
-                guard let self, let lastTick = self.lastTick else { return }
-                self.lastTick = date
-                self.advance(by: date.timeIntervalSince(lastTick))
-            }
-    }
-
-    func pause() {
-        timer?.cancel()
-        timer = nil
-        lastTick = nil
+    func play() async {
+        guard !isFinished, !Task.isCancelled else { return }
+        var previous = Date()
+        let ticks = Timer.publish(every: 0.05, on: .main, in: .common).autoconnect().values
+        for await date in ticks {
+            guard !Task.isCancelled else { return }
+            advance(by: date.timeIntervalSince(previous))
+            if isFinished { return }
+            previous = date
+        }
     }
 
     func next() {
@@ -41,7 +33,6 @@ final class StoriesModel: ObservableObject {
         guard index + 1 < count else {
             progress = 1
             isFinished = true
-            pause()
             return
         }
         index += 1
@@ -67,6 +58,5 @@ final class StoriesModel: ObservableObject {
     private func resetProgress() {
         elapsed = 0
         progress = 0
-        lastTick = timer == nil ? nil : Date()
     }
 }

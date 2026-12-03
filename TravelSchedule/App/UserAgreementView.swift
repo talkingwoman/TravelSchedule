@@ -1,27 +1,46 @@
+import Combine
 import SwiftUI
 import WebKit
 
+@MainActor
+final class UserAgreementViewModel: ObservableObject {
+    enum State: Equatable {
+        case loading
+        case loaded
+        case failed(TravelFailure)
+    }
+
+    @Published private(set) var state: State = .loading
+    @Published private(set) var reloadID = 0
+
+    func retry() {
+        state = .loading
+        reloadID += 1
+    }
+
+    func didFinish() {
+        guard state == .loading else { return }
+        state = .loaded
+    }
+
+    func didFail(_ failure: TravelFailure) {
+        if case .failed = state { return }
+        state = .failed(failure)
+    }
+}
+
 struct UserAgreementView: View {
     let onFailure: (TravelFailure) -> Void
-    @State private var isLoading = true
-    @State private var didFail = false
-    @State private var reloadID = 0
+    @StateObject private var model = UserAgreementViewModel()
 
     var body: some View {
         VStack(spacing: 0) {
             TravelNavigationHeader(title: "Пользовательское соглашение")
             ZStack {
-                AgreementWebView(isLoading: $isLoading, reloadID: reloadID) { failure in
-                    didFail = true
-                    onFailure(failure)
-                }
-                if isLoading { ProgressView().controlSize(.large) }
-                if didFail {
-                    Button {
-                        didFail = false
-                        isLoading = true
-                        reloadID += 1
-                    } label: {
+                AgreementWebView(reloadID: model.reloadID, onFinish: model.didFinish, onFailure: model.didFail)
+                if model.state == .loading { ProgressView().controlSize(.large) }
+                if case .failed = model.state {
+                    Button(action: model.retry) {
                         PrimaryActionLabel(title: "Повторить")
                     }
                     .buttonStyle(.plain)
@@ -31,6 +50,9 @@ struct UserAgreementView: View {
                 }
             }
         }
+        .onChange(of: model.state) { _, state in
+            if case .failed(let failure) = state { onFailure(failure) }
+        }
         .background(TravelStyle.background)
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
@@ -38,8 +60,8 @@ struct UserAgreementView: View {
 }
 
 private struct AgreementWebView: UIViewRepresentable {
-    @Binding var isLoading: Bool
     let reloadID: Int
+    let onFinish: () -> Void
     let onFailure: (TravelFailure) -> Void
     @Environment(\.colorScheme) private var colorScheme
 
@@ -74,21 +96,19 @@ private struct AgreementWebView: UIViewRepresentable {
 
         init(parent: AgreementWebView) { self.parent = parent }
 
-        func shouldAllow(_ response: URLResponse, isMainFrame: Bool) -> Bool {
+        private func shouldAllow(_ response: URLResponse, isMainFrame: Bool) -> Bool {
             guard isMainFrame, let response = response as? HTTPURLResponse,
                   response.statusCode >= 400 else { return true }
-            parent.isLoading = false
             parent.onFailure(.server)
             return false
         }
 
-        func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
-                     decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
-            decisionHandler(shouldAllow(navigationResponse.response, isMainFrame: navigationResponse.isForMainFrame) ? .allow : .cancel)
+        func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+            shouldAllow(navigationResponse.response, isMainFrame: navigationResponse.isForMainFrame) ? .allow : .cancel
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            parent.isLoading = false
+            parent.onFinish()
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -100,14 +120,12 @@ private struct AgreementWebView: UIViewRepresentable {
         }
 
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-            parent.isLoading = false
             parent.onFailure(.server)
         }
 
         private func handle(_ error: Error) {
             let error = error as NSError
             guard error.domain != NSURLErrorDomain || error.code != NSURLErrorCancelled else { return }
-            parent.isLoading = false
             let offlineCodes = [NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorDataNotAllowed]
             parent.onFailure(error.domain == NSURLErrorDomain && offlineCodes.contains(error.code) ? .offline : .server)
         }

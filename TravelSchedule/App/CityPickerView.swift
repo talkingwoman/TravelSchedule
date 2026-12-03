@@ -1,27 +1,20 @@
 import SwiftUI
 
 struct CityPickerView: View {
-    @Bindable var model: TravelScheduleModel
-    let endpoint: Endpoint
+    @ObservedObject var model: CityPickerViewModel
     let onSelect: (TravelPlace) -> Void
     let onClose: () -> Void
-    @State private var query = ""
-
-    private var cities: [TravelCity] {
-        let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !search.isEmpty else { return model.cities }
-        return model.cities.filter { $0.name.localizedCaseInsensitiveContains(search) }
-    }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 TravelNavigationHeader(title: "Выбор города", onBack: onClose)
-                if model.isLoadingCities {
+                if model.isLoading {
                     ProgressView("Загружаем города")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    SearchField(query: $query)
+                    let cities = model.filteredCities
+                    SearchField(query: $model.query)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                     if cities.isEmpty {
@@ -53,20 +46,19 @@ struct CityPickerView: View {
 }
 
 private struct StationPickerView: View {
-    let city: TravelCity
+    @StateObject private var model: StationPickerViewModel
     let onSelect: (TravelPlace) -> Void
-    @State private var query = ""
 
-    private var stations: [TravelStation] {
-        let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !search.isEmpty else { return city.stations }
-        return city.stations.filter { $0.name.localizedCaseInsensitiveContains(search) }
+    init(city: TravelCity, onSelect: @escaping (TravelPlace) -> Void) {
+        _model = StateObject(wrappedValue: StationPickerViewModel(city: city))
+        self.onSelect = onSelect
     }
 
     var body: some View {
         VStack(spacing: 0) {
             TravelNavigationHeader(title: "Выбор станции")
-            SearchField(query: $query)
+            let stations = model.filteredStations
+            SearchField(query: $model.query)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
             if stations.isEmpty {
@@ -76,11 +68,7 @@ private struct StationPickerView: View {
                     LazyVStack(spacing: 0) {
                         ForEach(stations) { station in
                             Button {
-                                onSelect(TravelPlace(
-                                    city: city.name,
-                                    station: station.name,
-                                    stationCode: station.code
-                                ))
+                                onSelect(model.place(for: station))
                             } label: {
                                 PlaceRow(title: station.name)
                             }
